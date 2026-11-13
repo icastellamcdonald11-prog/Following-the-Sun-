@@ -71,3 +71,19 @@ sens$npv_hi_bn_usd <- sens$npv_hi_bn_cny / FX
 sens[, -(1:2)] <- round(sens[, -(1:2)], 1)
 write.csv(sens, "outputs/analysis/foregone_generation_sensitivity.csv", row.names = FALSE)
 print(sens, row.names = FALSE)
+
+# LCOE and capex scenarios (Supplementary Table S10; thesis Appendix A.4 layout).
+# Annual cost = dE x LCOE. Capex equivalent = capital cost of the additional
+# capacity that, at the Q2 2024 fleet's capacity-weighted PVOUT, would generate dE.
+pv_fleet <- tail(series$pv, 1)
+scen <- data.frame(scenario = c("Low", "Central", "High"),
+                   lcoe = c(0.14, 0.20, 0.26), capex = c(2600, 3450, 4300))
+scen$cost_lo_bn_cny  <- dE_twh[["lo"]] * scen$lcoe
+scen$cost_hi_bn_cny  <- dE_twh[["hi"]] * scen$lcoe
+scen$capex_lo_bn_cny <- dE_twh[["lo"]] * 1e9 / pv_fleet * scen$capex / 1e9
+scen$capex_hi_bn_cny <- dE_twh[["hi"]] * 1e9 / pv_fleet * scen$capex / 1e9
+scen$equiv_gw_lo <- dE_twh[["lo"]] * 1e3 / pv_fleet
+scen$equiv_gw_hi <- dE_twh[["hi"]] * 1e3 / pv_fleet
+scen[, -(1:3)] <- round(scen[, -(1:3)], 2)
+write.csv(scen, "outputs/analysis/foregone_generation_scenarios.csv", row.names = FALSE)
+cat(sprintf("Fleet PVOUT Q2 2024: %.1f\n", pv_fleet)); print(scen, row.names = FALSE)
