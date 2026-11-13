@@ -350,6 +350,60 @@ map_panel <- function(nm, tag, upv, pv1k, mask1k, elev10k, show_legend) {
     theme(legend.position = if (show_legend) "bottom" else "none")
 }
 
+# Qinghai and Xinjiang share a border, so they are mapped together in one
+# equal-area projection: one map scale, one colour scale, larger than two
+# separate panels.
+MAP_CRS_QX <- "+proj=laea +lat_0=39 +lon_0=89 +datum=WGS84 +units=m"
+map_two_provinces <- function(tag, upv, pv1k, mask1k, elev10k) {
+  crs_m <- MAP_CRS_QX
+  both  <- st_union(c(prov_poly("Qinghai"), prov_poly("Xinjiang")))
+  poly_m <- st_transform(both, crs_m)
+  outl   <- st_transform(provs[provs$name %in% c("Qinghai", "Xinjiang"), ], crs_m)
+  v <- function(r) vect(st_transform(both, crs(r)))
+  crop_proj <- function(r, method) project(mask(crop(r, v(r)), v(r)), crs_m,
+                                           method = method, res = 1000)
+  pv <- crop_proj(pv1k, "bilinear"); mk <- crop_proj(mask1k, "near")
+  pv_df <- as.data.frame(pv, xy = TRUE, na.rm = TRUE); names(pv_df)[3] <- "pv"
+  mk_df <- as.data.frame(mk, xy = TRUE, na.rm = TRUE); names(mk_df)[3] <- "ok"
+  ex_df <- mk_df[mk_df$ok == 0, ]
+  el <- project(mask(crop(elev10k, v(elev10k)), v(elev10k)), crs_m)
+  lv <- seq(1000, 6000, 1000)
+  ct <- st_as_sf(as.contour(el, levels = lv[lv > minmax(el)[1] & lv < minmax(el)[2]]))
+  fp <- upv[st_intersects(upv, st_transform(both, st_crs(upv)), sparse = FALSE)[, 1], ]
+  fp <- st_buffer(st_transform(st_centroid(fp), crs_m), 3000)
+  city <- st_transform(st_as_sf(CITIES, coords = c("lon", "lat"), crs = 4326), crs_m)
+  bb <- st_bbox(poly_m); w <- bb[["xmax"]] - bb[["xmin"]]; h <- bb[["ymax"]] - bb[["ymin"]]
+  lab <- st_transform(st_as_sf(data.frame(name = c("Xinjiang", "Qinghai"),
+                                          lon = c(85, 96.5), lat = c(47.2, 33.2)),
+                               coords = c("lon", "lat"), crs = 4326), crs_m)
+  sb_len <- 500000; sb_x <- bb[["xmin"]] + 0.03 * w; sb_y <- bb[["ymin"]] + 0.05 * h
+  ggplot() +
+    geom_raster(data = pv_df, aes(x, y, fill = pv)) +
+    geom_raster(data = ex_df, aes(x, y), fill = GREY_MID, alpha = 0.85) +
+    geom_sf(data = ct, colour = "white", linewidth = 0.15, alpha = 0.7) +
+    geom_sf(data = fp, aes(colour = "UPV plant (3 km buffer)"), fill = OI_BLACK,
+            linewidth = 0.1) +
+    geom_sf(data = outl, fill = NA, colour = OI_BLACK, linewidth = LW_MED) +
+    geom_sf(data = city, shape = 21, fill = "white", colour = OI_BLACK, size = 1.8,
+            stroke = 0.5) +
+    geom_sf_text(data = city, aes(label = CITIES$name), nudge_y = 60000,
+                 size = PT_TEXT / .pt, fontface = "bold") +
+    geom_sf_text(data = lab, aes(label = name), size = PT_TITLE / .pt, fontface = "bold") +
+    annotate("rect", xmin = sb_x, xmax = sb_x + sb_len, ymin = sb_y,
+             ymax = sb_y + 0.008 * h, fill = OI_BLACK) +
+    annotate("text", x = sb_x + sb_len / 2, y = sb_y, vjust = -0.6,
+             label = "500 km", size = PT_TEXT / .pt) +
+    scale_fill_viridis_c(option = "cividis", limits = PV_LIMS, oob = squish,
+                         breaks = c(1000, 1400, 1800, 2200),
+                         labels = label_comma(), name = lab_pvout,
+                         guide = guide_colourbar(barwidth = unit(110, "pt"),
+                                                 barheight = unit(5, "pt"),
+                                                 title.position = "top")) +
+    scale_colour_manual(values = c("UPV plant (3 km buffer)" = OI_BLACK), name = NULL) +
+    coord_sf(crs = crs_m, datum = NA, expand = FALSE) +
+    labs(tag = tag) + theme_map() + theme(legend.position = "bottom")
+}
+
 fig4 <- function() {
   provs2 <- c("Qinghai", "Xinjiang")
   rng <- c(800, 2300)
@@ -367,11 +421,8 @@ fig4 <- function() {
   pv1k <- rast(file.path(P4, "data/derived/pvout_1km_cea.tif"))
   mk1k <- rast(file.path(P4, "data/derived/topo_mask_1km_cea.tif")); crs(mk1k) <- crs(pv1k)
   el10 <- rast(file.path(P3, "elevation_10km.tif"))
-  c_ <- map_panel("Qinghai", "c", upv, pv1k, mk1k, el10, TRUE)
-  d  <- map_panel("Xinjiang", "d", upv, pv1k, mk1k, el10, TRUE)
-  (a | b) / ((c_ | d) + plot_layout(guides = "collect") &
-               theme(legend.position = "bottom")) +
-    plot_layout(heights = c(0.75, 1.25))
+  c_ <- map_two_provinces("c", upv, pv1k, mk1k, el10)
+  (a | b) / c_ + plot_layout(heights = c(0.62, 1.38))
 }
 
 # ============================================================== Figure 5 ====
@@ -471,5 +522,5 @@ if (3 %in% which_figs) {
   sr <- attr(p3, "series")
   saveRDS(sr, file.path(OUT, "fig3_series.rds"))
 }
-if (4 %in% which_figs) save_pdf(fig4(), 4, 160)
+if (4 %in% which_figs) save_pdf(fig4(), 4, 200)
 if (5 %in% which_figs) save_pdf(fig5(), 5, 135)
