@@ -10,6 +10,7 @@ scripts <- c("R/paper/make_figures.R",          # Figs 1-5
              "R/paper/si_distribution_tests.R", # SI Note 14, Table S13
              "R/paper/si_robustness_figs.R",    # SI Figs S16-S17
              "R/paper/rank_regressions.R",      # Methods eqs 8, 13, 14; Results 3.3; SI Note 12
+             "R/paper/leave_one_out.R",         # SI Note 7, Table S9
              "R/paper/si_figures.R",            # SI Figs S1-S4, S6-S9, S13-S14
              "R/paper/threshold_sensitivity.R") # SI Note 16, Tables S8, S15, S16
 for (s in scripts) {
