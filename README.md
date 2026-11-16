@@ -22,11 +22,12 @@ This runs, in order:
 | Script | Produces | Paper item |
 |---|---|---|
 | `R/paper/make_figures.R` | `outputs/figures/fig1.pdf`–`fig5.pdf` | Figs. 1–5 |
-| `R/paper/foregone_generation.R` | `outputs/analysis/foregone_generation*.csv` | Methods eq. 15; Supplementary Note 9, Table S10 |
-| `R/paper/deterioration_shares.R` | `outputs/analysis/deterioration_*.csv` | Methods eq. 12; Supplementary Note 10, Table S11 |
-| `R/paper/si_distribution_tests.R` | `outputs/analysis/si_distribution_tests.csv` | Supplementary Note 17, Table S14 |
-| `R/paper/si_robustness_figs.R` | `outputs/figures/si/*.pdf` | Supplementary Figs. S20–S22 |
-| `R/paper/threshold_sensitivity.R` | `outputs/analysis/threshold_sensitivity_*.csv` | Supplementary Note 19, Tables S8, S16, S17 |
+| `R/paper/foregone_generation.R` | `outputs/analysis/foregone_generation*.csv` | Methods eq. 15; Supplementary Note 8, Table S10 |
+| `R/paper/deterioration_shares.R` | `outputs/analysis/deterioration_*.csv` | Methods eq. 12; Supplementary Note 9, Table S11 |
+| `R/paper/si_distribution_tests.R` | `outputs/analysis/si_distribution_tests.csv` | Supplementary Note 14, Table S13 |
+| `R/paper/si_robustness_figs.R` | `outputs/figures/si/*.pdf` | Supplementary Figs. S16–S17 |
+| `R/paper/si_figures.R` | `outputs/figures/si/*.pdf` | Supplementary Figs. S1–S4, S6–S9, S13–S14 |
+| `R/paper/threshold_sensitivity.R` | `outputs/analysis/threshold_sensitivity_*.csv` | Supplementary Note 16, Tables S8, S15, S16 |
 
 They read the derived plant and land tables in `fig_cache/`, the substation lists in `transmission/` and the saved test results in `robustness_outputs/`, all included here.
 
@@ -56,9 +57,9 @@ Run from the repository root. Each step writes files that later steps read.
 5. Statistics reported in the paper, each run after `00_setup.R`:
    - `11_siting_efficiency_regression.R`: within-province rank, fixed-effects model (Methods eq. 13), speed regression (eq. 14).
    - `13_model_spec_robustness.R`: alternative standard errors (`robustness_outputs/se_robustness_table.csv`).
-   - `12_variance_decomposition_figs.R`: quarterly dispersion and quartile shares (Supplementary Note 17).
-   - `14_land_opportunity_cost.R`, `14b_land_opportunity_cost_FAI.R`: land-cost tests (Supplementary Note 18).
-   - `robustness_checks.R`: leave-one-province-out and threshold sensitivity (Supplementary Notes 6 and 8).
+   - `12_variance_decomposition_figs.R`: quarterly dispersion and quartile shares (Supplementary Note 14).
+   - `14_land_opportunity_cost.R`, `14b_land_opportunity_cost_FAI.R`: land-cost tests (Supplementary Note 15).
+   - `robustness_checks.R`: leave-one-province-out and threshold sensitivity (Supplementary Notes 6 and 7).
    - `10_pvout_validation_casestudy.R`: PVOUT against utilization hours (Supplementary Note 5).
    - `08_cpvpd_validation.R`: comparison with CPVPD-2024 (Supplementary Note 3).
    - `03_subgroup_kde_figs.R`, `06_nea_capacity_figs.R`, `R/transmission/01_*`, `05_*`: Supplementary figures carried over from the thesis.
