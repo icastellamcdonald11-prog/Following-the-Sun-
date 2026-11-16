@@ -26,6 +26,7 @@ This runs, in order:
 | `R/paper/deterioration_shares.R` | `outputs/analysis/deterioration_*.csv` | Methods eq. 12; Supplementary Note 9, Table S11 |
 | `R/paper/si_distribution_tests.R` | `outputs/analysis/si_distribution_tests.csv` | Supplementary Note 14, Table S13 |
 | `R/paper/si_robustness_figs.R` | `outputs/figures/si/*.pdf` | Supplementary Figs. S16–S17 |
+| `R/paper/rank_regressions.R` | `outputs/analysis/rank_*.csv` | Methods eqs 8, 13, 14; Results 3.3; Supplementary Note 12 |
 | `R/paper/si_figures.R` | `outputs/figures/si/*.pdf` | Supplementary Figs. S1–S4, S6–S9, S13–S14 |
 | `R/paper/threshold_sensitivity.R` | `outputs/analysis/threshold_sensitivity_*.csv` | Supplementary Note 16, Tables S8, S15, S16 |
 

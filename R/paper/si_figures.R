@@ -14,10 +14,10 @@ source("config.R")  # repository paths; run scripts from the repository root
 #   figS_premium_share_map.pdf     Premium share of capacity by province
 #   figS_capacity_vs_premium.pdf   capacity vs Premium share by province
 #   figS_quadrants_by_province.pdf quadrant shares, selected provinces
-#   figS_growth_rank.pdf           growth vs change in rank (11b_siting_efficiency_1km.R, T4)
-#   figS_rank_prepost.pdf          rank before and after Q2 2020 (11b_siting_efficiency_1km.R)
+#   figS_growth_rank.pdf           growth vs change in rank (rank_regressions.R)
+#   figS_rank_prepost.pdf          rank before and after Q2 2020 (rank_regressions.R)
 # Inputs: fig_cache/plants_quad.rds, fig_cache/grid_access.rds,
-#         cache_1km/deploy_df_1km.rds, pvout_annual_10km.tif, china_basemap_bundle.rds
+#         paper/analysis/rank_by_province.csv, pvout_annual_10km.tif, china_basemap_bundle.rds
 # =============================================================================
 suppressPackageStartupMessages({
   library(ggplot2); library(dplyr); library(tidyr); library(scales); library(patchwork)
@@ -277,24 +277,13 @@ p_qs <- ggplot(qs, aes(share, g, fill = quadrant)) +
   labs(x = "Share of installed capacity (%)", y = NULL) + th
 save(p_qs, "figS_quadrants_by_province.pdf", 85)
 
-# ============================================== growth and rank (1 km) ====
-d1 <- readRDS("cache_1km/deploy_df_1km.rds")
-pp <- d1 |> filter(is.finite(pct_rank_1km)) |> group_by(prov_name, post2020) |>
-  summarise(rank = weighted.mean(pct_rank_1km, cap_mw), gw = sum(cap_mw) / 1e3, .groups = "drop") |>
-  pivot_wider(names_from = post2020, values_from = c(rank, gw)) |>
-  filter(!is.na(rank_0), !is.na(rank_1)) |>
-  mutate(delta = rank_1 - rank_0, log_growth = log(gw_1 / gw_0), total = gw_0 + gw_1,
-         name = en(prov_name),
+# ======================================================= growth and rank ====
+# Within-province rank as in Methods eq. 8, from paper/analysis/rank_regressions.R
+pp <- read.csv("outputs/analysis/rank_by_province.csv") |>
+  mutate(delta = delta_rank, total = total_gw, rank_0 = rank_pre, rank_1 = rank_post,
+         name = en(prov),
          dir = ifelse(delta >= 0, "Rank rose after Q2 2020", "Rank fell after Q2 2020"))
-m_w <- lm(delta ~ log_growth, pp, weights = total)
-cat(sprintf("Growth vs rank (1 km, %d provinces): capacity-weighted b = %.3f, R2 = %.3f, p = %.3f\n",
-            nrow(pp), coef(m_w)[2], summary(m_w)$r.squared, summary(m_w)$coefficients[2, 4]))
-m_u <- lm(delta ~ log_growth, pp)
-cat(sprintf("  unweighted: b = %.3f, R2 = %.3f, p = %.3f\n", coef(m_u)[2], summary(m_u)$r.squared,
-            summary(m_u)$coefficients[2, 4]))
-cat(sprintf("Capacity-weighted mean rank: %.1f before, %.1f after\n",
-            weighted.mean(d1$pct_rank_1km[d1$post2020 == 0], d1$cap_mw[d1$post2020 == 0], na.rm = TRUE),
-            weighted.mean(d1$pct_rank_1km[d1$post2020 == 1], d1$cap_mw[d1$post2020 == 1], na.rm = TRUE)))
+stopifnot(nrow(pp) == 31)
 DIRC <- c("Rank rose after Q2 2020" = OI_BLUE, "Rank fell after Q2 2020" = OI_ORANGE)
 p_gr <- ggplot(pp, aes(log_growth, delta)) +
   geom_hline(yintercept = 0, colour = GREY, linewidth = 0.3) +
